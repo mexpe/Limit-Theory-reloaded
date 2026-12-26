@@ -10,6 +10,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v4
       - name: Fetch original legacy source
         shell: pwsh
         run: |
@@ -56,6 +57,8 @@ jobs:
           New-Item -ItemType Directory -Force setup/bin | Out-Null
           Copy-Item upstream/bin/launch.exe,upstream/bin/lt.dll setup/bin/
           Copy-Item upstream/LICENSE setup/LICENSE
+          New-Item -ItemType Directory -Force setup/patches | Out-Null
+          Copy-Item legacy/resource/script/App/nebula-flight.lts setup/patches/
           @'
           param([string]$App = 'war')
           $ErrorActionPreference = 'Stop'
@@ -73,6 +76,7 @@ jobs:
           New-Item -ItemType Directory -Force ltheory-old/bin | Out-Null
           Copy-Item bin/launch.exe,bin/lt.dll ltheory-old/bin/ -Force
           Copy-Item ltheory-old/extbin/win32/*.dll ltheory-old/bin/ -Force
+          Copy-Item patches/nebula-flight.lts ltheory-old/resource/script/App/ -Force
           Set-Location ltheory-old
           & ./bin/launch.exe $App
           '@ | Set-Content setup/Setup-and-run.ps1
