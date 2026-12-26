@@ -27,12 +27,17 @@ jobs:
           source emsdk/emsdk_env.sh
           mkdir -p report
           set +e
-          emcmake cmake -S upstream -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_C_FLAGS="-msimd128 -DPOSIX=1" 2>&1 | tee report/configure.log
+          em++ --version > report/compiler.txt
+          printf 'int main(){return 0;}\n' > /tmp/ports.cpp
+          em++ /tmp/ports.cpp -sUSE_SDL=2 -sUSE_FREETYPE=1 -o /tmp/ports.js 2>&1 | tee report/ports.log
+          echo "${PIPESTATUS[0]}" > report/ports-exit-code.txt
+          emcmake cmake -S upstream -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_C_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_FREETYPE=1 -sMAX_WEBGL_VERSION=2" 2>&1 | tee report/configure.log
           status=${PIPESTATUS[0]}
           if [ "$status" -eq 0 ]; then
             cmake --build build -j2 -- -k 2>&1 | tee report/build.log
             status=${PIPESTATUS[0]}
           fi
+          find upstream/bin -name "libphx*.a" -exec cp {} report/ \; 2>/dev/null || true
           echo "$status" > report/exit-code.txt
           find upstream/res/shader -type f | sort > report/shader-inventory.txt
           exit "$status"
