@@ -27,7 +27,7 @@ jobs:
           source emsdk/emsdk_env.sh
           mkdir -p report
           set +e
-          emcmake cmake -S upstream -B build 2>&1 | tee report/configure.log
+          emcmake cmake -S upstream -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 2>&1 | tee report/configure.log
           status=${PIPESTATUS[0]}
           if [ "$status" -eq 0 ]; then
             cmake --build build -j2 2>&1 | tee report/build.log
