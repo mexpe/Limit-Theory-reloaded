@@ -26,9 +26,10 @@ jobs:
         run: |
           source emsdk/emsdk_env.sh
           mkdir -p "$PWD/wasm-deps/lib" report
+          exec > >(tee report/dependencies.log) 2>&1
           prefix="$PWD/wasm-deps"
           git clone --depth 1 --branch v1.9.4 https://github.com/lz4/lz4.git lz4-src
-          emcmake cmake -S lz4-src/build/cmake -B lz4-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DLZ4_BUILD_CLI=OFF -DLZ4_BUILD_LEGACY_LZ4C=OFF -DCMAKE_INSTALL_PREFIX="$prefix"
+          emcmake cmake -S lz4-src/build/cmake -B lz4-build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DLZ4_BUILD_CLI=OFF -DLZ4_BUILD_LEGACY_LZ4C=OFF -DCMAKE_INSTALL_PREFIX="$prefix"
           cmake --build lz4-build -j2
           cmake --install lz4-build
           git clone --depth 1 --branch 2.89 https://github.com/bulletphysics/bullet3.git bullet-src
