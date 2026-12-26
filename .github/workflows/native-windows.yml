@@ -49,3 +49,12 @@ jobs:
         with:
           name: native-windows-diagnostics
           path: report/
+      - name: Upload compiled engine for local testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-windows-x64-engine
+          path: |
+            upstream/bin/lt64r.exe
+            upstream/bin/libphx64r.dll
+            upstream/LICENSE
+          if-no-files-found: error
