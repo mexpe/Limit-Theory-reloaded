@@ -1,0 +1,52 @@
+name: Legacy Limit Theory Win32
+on:
+  push:
+    branches: [legacy-windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Fetch original legacy source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          git lfs install
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git clone https://github.com/JoshParnell/ltheory-old.git upstream
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream checkout 0535d46d04db78ecb2bcf532f79a8b366757bb3d
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream submodule update --init --recursive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream lfs pull
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream submodule status | Out-File report/revisions.txt
+      - name: Configure original Win32 engine
+        shell: pwsh
+        run: |
+          cmake -S upstream -B build -G "Visual Studio 17 2022" -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 2>&1 | Tee-Object report/configure.log
+          exit $LASTEXITCODE
+      - name: Compile RelWithDebInfo
+        shell: pwsh
+        run: |
+          cmake --build build --config RelWithDebInfo --parallel 2 2>&1 | Tee-Object report/build.log
+          exit $LASTEXITCODE
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-build-diagnostics
+          path: report/
+      - name: Upload compiled legacy engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-win32-engine
+          path: |
+            upstream/bin/launch.exe
+            upstream/bin/lt.dll
+            upstream/LICENSE
+          if-no-files-found: error
