@@ -58,3 +58,39 @@ jobs:
             upstream/bin/libphx64r.dll
             upstream/LICENSE
           if-no-files-found: error
+      - name: Create local test setup script
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force setup | Out-Null
+          @'
+          $ErrorActionPreference = 'Stop'
+          Set-Location $PSScriptRoot
+          if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Install Git for Windows with Git LFS first.' }
+          git lfs install
+          if ($LASTEXITCODE -ne 0) { throw 'Git LFS initialization failed' }
+          if (Test-Path ltheory) { throw 'Folder ltheory already exists. Use a fresh folder.' }
+          git clone https://github.com/JoshParnell/ltheory.git ltheory
+          if ($LASTEXITCODE -ne 0) { throw 'Clone failed' }
+          git -C ltheory checkout 21d450406b2a742b2773692198e7a908a9978ec4
+          if ($LASTEXITCODE -ne 0) { throw 'Checkout failed' }
+          git -C ltheory submodule update --init --recursive
+          if ($LASTEXITCODE -ne 0) { throw 'Submodule failed' }
+          git -C ltheory lfs pull
+          if ($LASTEXITCODE -ne 0) { throw 'LFS failed' }
+          git -C ltheory/libphx lfs pull
+          if ($LASTEXITCODE -ne 0) { throw 'Engine LFS failed' }
+          New-Item -ItemType Directory -Force ltheory/bin | Out-Null
+          Copy-Item "$PSScriptRoot/bin/lt64r.exe","$PSScriptRoot/bin/libphx64r.dll" ltheory/bin/
+          Copy-Item ltheory/libphx/ext/lib/win64/*.dll ltheory/bin/
+          Set-Location ltheory
+          & ./bin/lt64r.exe
+          '@ | Set-Content setup/Setup-and-run.ps1
+          New-Item -ItemType Directory -Force setup/bin | Out-Null
+          Copy-Item upstream/bin/lt64r.exe,upstream/bin/libphx64r.dll setup/bin/
+          Copy-Item upstream/LICENSE setup/LICENSE
+      - name: Upload local test kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: Limit-Theory-Reloaded-Native-test-kit
+          path: setup/
+          if-no-files-found: error
