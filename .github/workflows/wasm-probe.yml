@@ -21,6 +21,21 @@ jobs:
           git clone --depth 1 https://github.com/emscripten-core/emsdk.git
           ./emsdk/emsdk install 3.1.74
           ./emsdk/emsdk activate 3.1.74
+      - name: Build open source dependencies
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          mkdir -p "$PWD/wasm-deps/lib" report
+          prefix="$PWD/wasm-deps"
+          git clone --depth 1 --branch v1.9.4 https://github.com/lz4/lz4.git lz4-src
+          emcmake cmake -S lz4-src/build/cmake -B lz4-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_STATIC_LIBS=ON -DLZ4_BUILD_CLI=OFF -DLZ4_BUILD_LEGACY_LZ4C=OFF -DCMAKE_INSTALL_PREFIX="$prefix"
+          cmake --build lz4-build -j2
+          cmake --install lz4-build
+          git clone --depth 1 --branch 2.89 https://github.com/bulletphysics/bullet3.git bullet-src
+          emcmake cmake -S bullet-src -B bullet-build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_BULLET2_DEMOS=OFF -DBUILD_BULLET3=OFF -DBUILD_CPU_DEMOS=OFF -DBUILD_OPENGL3_DEMOS=OFF -DBUILD_UNIT_TESTS=OFF -DBUILD_EXTRAS=OFF -DINSTALL_LIBS=ON -DCMAKE_INSTALL_PREFIX="$prefix"
+          cmake --build bullet-build -j2
+          cmake --install bullet-build
+          find "$prefix" -name '*.a' > report/dependency-archives.txt
       - name: Attempt original build
         shell: bash
         run: |
@@ -31,7 +46,7 @@ jobs:
           printf 'int main(){return 0;}\n' > /tmp/ports.cpp
           em++ /tmp/ports.cpp -sUSE_SDL=2 -sUSE_FREETYPE=1 -o /tmp/ports.js 2>&1 | tee report/ports.log
           echo "${PIPESTATUS[0]}" > report/ports-exit-code.txt
-          emcmake cmake -S upstream -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_C_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_FREETYPE=1 -sMAX_WEBGL_VERSION=2" 2>&1 | tee report/configure.log
+          emcmake cmake -S upstream -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_C_FLAGS="-msimd128 -DPOSIX=1" -DCMAKE_EXE_LINKER_FLAGS="-sUSE_SDL=2 -sUSE_FREETYPE=1 -sMAX_WEBGL_VERSION=2 -L$PWD/wasm-deps/lib -L$PWD/wasm-deps/lib64 -lLinearMath" 2>&1 | tee report/configure.log
           status=${PIPESTATUS[0]}
           if [ "$status" -eq 0 ]; then
             cmake --build build -j2 -- -k 2>&1 | tee report/build.log
