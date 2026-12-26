@@ -1,0 +1,51 @@
+name: Native Windows x64 probe
+on:
+  push:
+    branches: [native-windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Fetch pinned original source
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          git clone https://github.com/JoshParnell/ltheory.git upstream
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream checkout 21d450406b2a742b2773692198e7a908a9978ec4
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream submodule update --init --recursive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream lfs pull
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream/libphx lfs pull
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C upstream submodule status | Out-File report/revisions.txt
+          Get-ChildItem upstream/libphx/ext/lib/win64 -Recurse | Select-Object Name,Length | Out-File report/dependencies.txt
+      - name: Configure original engine
+        shell: pwsh
+        run: |
+          cmake -S upstream -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 2>&1 | Tee-Object report/configure.log
+          exit $LASTEXITCODE
+      - name: Compile native Release
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2 2>&1 | Tee-Object report/build.log
+          exit $LASTEXITCODE
+      - name: Inventory binaries
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path upstream/bin) {
+            Get-ChildItem upstream/bin -Recurse | Select-Object Name,Length | Out-File report/binaries.txt
+          }
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-windows-diagnostics
+          path: report/
