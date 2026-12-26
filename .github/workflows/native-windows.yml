@@ -82,6 +82,7 @@ jobs:
           New-Item -ItemType Directory -Force ltheory/bin | Out-Null
           Copy-Item "$PSScriptRoot/bin/lt64r.exe","$PSScriptRoot/bin/libphx64r.dll" ltheory/bin/
           Copy-Item ltheory/libphx/ext/lib/win64/*.dll ltheory/bin/
+          Copy-Item ltheory/bin/libphx64r.dll ltheory/bin/libphx64.dll
           Set-Location ltheory
           & ./bin/lt64r.exe
           '@ | Set-Content setup/Setup-and-run.ps1
