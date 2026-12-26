@@ -28,7 +28,9 @@ jobs:
           git -C upstream submodule status | Out-File report/revisions.txt
       - name: Apply destructible asteroid engine patch
         shell: pwsh
-        run: Copy-Item legacy/src/liblt/Component/Damager.cpp upstream/src/liblt/Component/Damager.cpp -Force
+        run: |
+          Copy-Item legacy/src/liblt/Component/Damager.cpp upstream/src/liblt/Component/Damager.cpp -Force
+          Copy-Item legacy/src/liblt/Game/Object/Zone.cpp upstream/src/liblt/Game/Object/Zone.cpp -Force
       - name: Configure original Win32 engine
         shell: pwsh
         run: |
